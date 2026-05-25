@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sassy — GTM</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #F9F7F4;
+      --white: #FFFFFF;
+      --text: #1A1A1A;
+      --muted: #999;
+      --accent: #C05C3A;
+      --accent-light: #FDF2EE;
+      --accent-mid: #E8A58E;
+      --border: #E5E2DC;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      font-family: 'Inter', sans-serif;
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── STAGE ── */
+    .stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 80px 24px 0;
+    }
+
+    .sassy-btn {
+      background: var(--white);
+      border: 1.5px solid var(--text);
+      font-family: 'Playfair Display', serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 8px;
+      padding: 16px 52px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      outline: none;
+      position: relative;
+      z-index: 2;
+    }
+    .sassy-btn:hover, .sassy-btn.active { background: var(--text); color: var(--white); }
+
+    .hint {
+      margin-top: 12px;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 1px;
+      transition: opacity 0.3s;
+      text-align: center;
+    }
+    .hint.gone { opacity: 0; pointer-events: none; }
+
+    /* ── SVG STRINGS ── */
+    .strings-wrap {
+      width: 640px;
+      height: 72px;
+      display: none;
+    }
+    .str {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 1.5;
+      stroke-dasharray: 250;
+      stroke-dashoffset: 250;
+      transition: stroke-dashoffset 0.55s ease;
+    }
+    .str.drawn { stroke-dashoffset: 0; }
+
+    /* ── COLUMN LABELS ── */
+    .col-labels {
+      display: flex;
+      width: 640px;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      pointer-events: none;
+    }
+    .col-labels.show { opacity: 1; transform: translateY(0); pointer-events: all; }
+
+    .col-label {
+      flex: 1;
+      text-align: center;
+      padding: 10px 0 24px;
+    }
+    .col-label-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--text);
+      display: block;
+    }
+    .col-label-sub {
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+      font-style: italic;
+      display: block;
+      margin-top: 4px;
+    }
+
+    /* ── MAIN GRID ── */
+    .grid {
+      display: none;
+      grid-template-columns: 1fr 1px 1fr;
+      width: 100%;
+      max-width: 1100px;
+      margin: 0 auto;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.45s ease 0.1s, transform 0.45s ease 0.1s;
+    }
+    .grid.show { opacity: 1; transform: translateY(0); }
+
+    .divider {
+      background: var(--border);
+      width: 1px;
+    }
+
+    .col {
+      padding: 40px 48px 60px;
+      background: var(--white);
+    }
+    .col.startup { background: var(--bg); }
+
+    /* ── SECTION ── */
+    .sec { margin-bottom: 32px; }
+    .sec:last-child { margin-bottom: 0; }
+
+    .sec-label {
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .sec-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ── ICP TABLE ── */
+    .icp-table { display: flex; flex-direction: column; gap: 8px; }
+    .icp-row { display: flex; gap: 14px; align-items: baseline; }
+    .icp-key {
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      min-width: 52px;
+      padding-top: 1px;
+    }
+    .icp-val {
+      font-size: 12.5px;
+      color: var(--text);
+      line-height: 1.6;
+      font-weight: 400;
+    }
+    .icp-val.signal { color: var(--accent); font-style: italic; }
+
+    /* ── RHYTHM GRID ── */
+    .rhythm {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .rhythm-item {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      background: var(--bg);
+      padding: 9px 12px;
+    }
+    .day {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: var(--accent);
+      min-width: 18px;
+      margin-top: 1px;
+    }
+    .rhythm-item p {
+      font-size: 12px;
+      color: var(--text);
+      line-height: 1.4;
+    }
+    .rhythm-item p span {
+      display: block;
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* ── CHIPS ── */
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      font-size: 11px;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      line-height: 1.4;
+    }
+    .chip.accent { background: var(--accent-light); border-color: var(--accent-mid); color: var(--accent); font-weight: 500; }
+
+    /* ── PHASES ── */
+    .phases { display: flex; gap: 0; margin-top: 4px; }
+    .phase {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+    .phase:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      top: 10px;
+      right: 0;
+      width: 50%;
+      height: 1px;
+      background: var(--border);
+    }
+    .phase:not(:first-child)::before {
+      content: '';
+      position: absolute;
+      top: 10px;
+      left: 0;
+      width: 50%;
+      height: 1px;
+      background: var(--border);
+    }
+    .phase-num {
+      width: 20px;
+      height: 20px;
+      border: 1.5px solid var(--accent);
+      color: var(--accent);
+      font-size: 9px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--white);
+      position: relative;
+      z-index: 1;
+      margin-bottom: 7px;
+    }
+    .col.startup .phase-num { background: var(--bg); }
+    .phase-title {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text);
+      text-align: center;
+      letter-spacing: 0.3px;
+      margin-bottom: 3px;
+    }
+    .phase-desc {
+      font-size: 10px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.4;
+    }
+
+    /* ── FLOW CHAIN ── */
+    .flow-chain {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 6px;
+    }
+    .flow-node {
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--text);
+      background: var(--white);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      white-space: nowrap;
+    }
+    .flow-node.end { background: var(--accent); color: var(--white); border-color: var(--accent); font-weight: 600; }
+    .flow-arr { font-size: 11px; color: var(--accent-mid); }
+
+    /* ── STANCE QUOTE ── */
+    .stance {
+      font-family: 'Playfair Display', serif;
+      font-size: 17px;
+      font-weight: 400;
+      font-style: italic;
+      color: var(--text);
+      line-height: 1.5;
+      border-left: 2px solid var(--accent);
+      padding-left: 16px;
+    }
+
+    /* ── PLATFORM LIST ── */
+    .platform-list { display: flex; flex-direction: column; gap: 6px; }
+    .platform-item { display: flex; gap: 12px; align-items: baseline; }
+    .p-rank {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: var(--accent);
+      min-width: 16px;
+    }
+    .p-name { font-size: 12.5px; font-weight: 600; color: var(--text); min-width: 110px; }
+    .p-desc { font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+
+    /* ── RULES ── */
+    .rules { display: flex; flex-direction: column; gap: 5px; }
+    .rule {
+      font-size: 12px;
+      color: var(--text);
+      padding: 7px 12px;
+      border-left: 2px solid var(--border);
+      line-height: 1.4;
+    }
+    .rule b { color: var(--accent); font-weight: 600; }
+
+    /* ── BRIDGE ── */
+    .bridge-list { display: flex; flex-direction: column; gap: 5px; }
+    .bridge-item { display: flex; gap: 12px; align-items: flex-start; }
+    .b-where {
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--accent);
+      min-width: 72px;
+      padding-top: 1px;
+    }
+    .b-what { font-size: 12px; color: var(--text); line-height: 1.5; font-style: italic; }
+
+    /* ── FOOTER ── */
+    footer {
+      text-align: center;
+      padding: 32px;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+      border-top: 1px solid var(--border);
+      margin-top: 0;
+    }
+
+    /* ── COLLAPSE ── */
+    .str.collapsing { transition: stroke-dashoffset 0.5s ease; }
+    .col-labels.collapsing { transition: opacity 0.3s ease, transform 0.3s ease; }
+    .grid.collapsing { transition: opacity 0.35s ease, transform 0.35s ease; }
+  </style>
+</head>
+<body>
+
+<!-- ── STAGE ── -->
+<div class="stage">
+  <button class="sassy-btn" id="sassyBtn" onclick="toggle()">SASSY</button>
+  <p class="hint" id="hint">A Go-To-Market Strategy · Click to open</p>
+
+  <svg class="strings-wrap" id="strings" viewBox="0 0 640 72" preserveAspectRatio="none">
+    <path class="str" id="sl" d="M320,0 L320,36 L160,36 L160,72"/>
+    <path class="str" id="sr" d="M320,0 L320,36 L480,36 L480,72"/>
+  </svg>
+
+  <div class="col-labels" id="colLabels">
+    <div class="col-label">
+      <span class="col-label-title">Enterprise Play</span>
+      <span class="col-label-sub">CHROs &amp; HR Leaders</span>
+    </div>
+    <div class="col-label">
+      <span class="col-label-title">Startups</span>
+      <span class="col-label-sub">Founders &amp; People Leads</span>
+    </div>
+  </div>
+</div>
+
+<!-- ── MAIN GRID ── -->
+<div class="grid" id="grid">
+
+  <!-- ═══ ENTERPRISE ═══ -->
+  <div class="col">
+
+    <!-- ICP -->
+    <div class="sec">
+      <div class="sec-label">Ideal Customer Profile</div>
+      <div class="icp-table">
+        <div class="icp-row">
+          <span class="icp-key">Who</span>
+          <span class="icp-val">CHRO · VP HR · Head of People · HR Director · People Ops Lead</span>
+        </div>
+        <div class="icp-row">
+          <span class="icp-key">Industry</span>
+          <span class="icp-val">Tech · FinTech · Professional Services · Manufacturing · Healthcare</span>
+        </div>
+        <div class="icp-row">
+          <span class="icp-key">Size</span>
+          <span class="icp-val">300 – 3,000 employees · growing &gt;20% YoY</span>
+        </div>
+        <div class="icp-row">
+          <span class="icp-key">Cities</span>
+          <span class="icp-val">
+            🇮🇳 Bangalore · Mumbai · Delhi-NCR · Hyderabad · Pune · Chennai<br>
+            🇺🇸 SF · NYC · Austin · Seattle · Boston · Chicago<br>
+            🇯🇵 Tokyo · Osaka &nbsp;·&nbsp; 🇪🇸 Madrid · Barcelona &nbsp;·&nbsp; 🇫🇷 Paris &nbsp;·&nbsp; 🇩🇪 Berlin · Munich · Hamburg
+          </span>
+        </div>
+        <div class="icp-row">
+          <span class="icp-key">Signal</span>
+          <span class="icp-val signal">8–14 months into Keka / Darwinbox / Zoho / greytHR / SAP cycle</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Content -->
+    <div class="sec">
+      <div class="sec-label">Content — LinkedIn Only</div>
+      <div class="chips" style="margin-bottom:12px;">
+        <span class="chip accent">4× week</span>
+        <span class="chip accent">Plain text</span>
+        <span class="chip accent">No carousels</span>
+      </div>
+      <div class="rhythm">
+        <div class="rhythm-item">
+          <span class="day">MO</span>
+          <p>Long-form perspective<span>300–500 words. A take they haven't read before.</span></p>
+        </div>
+        <div class="rhythm-item">
+          <span class="day">TH</span>
+          <p>Industry observation<span>A trend or stat, with a sharp point of view.</span></p>
+        </div>
+        <div class="rhythm-item">
+          <span class="day">WE</span>
+          <p>Punchy take<span>&lt;150 words. One idea, no qualifiers.</span></p>
+        </div>
+        <div class="rhythm-item">
+          <span class="day">FR</span>
+          <p>Engagement question<span>Invites response. Starts relationships.</span></p>
+        </div>
+      </div>
+      <div class="chips">
+        <span class="chip">Why CHROs keep getting pulled back into admin</span>
+        <span class="chip">The hidden cost of HR tool sprawl</span>
+        <span class="chip">Culture as infrastructure, not a perk</span>
+        <span class="chip">People leadership at 300 vs. 3,000</span>
+        <span class="chip">What CHROs wish CEOs understood</span>
+        <span class="chip">The HRMS evaluation trap</span>
+      </div>
+    </div>
+
+    <!-- Outreach -->
+    <div class="sec">
+      <div class="sec-label">Warm Outreach</div>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:14px;">3 touchpoints before you message. By the time the DM arrives, you're not a stranger.</p>
+      <div class="phases">
+        <div class="phase">
+          <div class="phase-num">1</div>
+          <div class="phase-title">Observe</div>
+          <div class="phase-desc">Learn their language. Don't interact yet.</div>
+        </div>
+        <div class="phase">
+          <div class="phase-num">2</div>
+          <div class="phase-title">Engage</div>
+          <div class="phase-desc">2–3 real comments. Something that adds.</div>
+        </div>
+        <div class="phase">
+          <div class="phase-num">3</div>
+          <div class="phase-title">Connect</div>
+          <div class="phase-desc">Short note. Specific reference. No pitch.</div>
+        </div>
+        <div class="phase">
+          <div class="phase-num">4</div>
+          <div class="phase-title">Message</div>
+          <div class="phase-desc">Open a conversation. Sassy comes up when they ask.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Flow -->
+    <div class="sec" style="margin-bottom:0;">
+      <div class="sec-label">How Content + Outreach Connect</div>
+      <div class="flow-chain">
+        <span class="flow-node">Post consistently</span>
+        <span class="flow-arr">→</span>
+        <span class="flow-node">Familiar name</span>
+        <span class="flow-arr">→</span>
+        <span class="flow-node">Comment lands</span>
+        <span class="flow-arr">→</span>
+        <span class="flow-node">DM accepted</span>
+        <span class="flow-arr">→</span>
+        <span class="flow-node">Conversation</span>
+        <span class="flow-arr">→</span>
+        <span class="flow-node end">Sassy</span>
+      </div>
+    </div>
+
+  </div><!-- /enterprise col -->
+
+  <div class="divider"></div>
+
+  <!-- ═══ STARTUPS ═══ -->
+  <div class="col startup">
+
+    <!-- Stance -->
+    <div class="sec">
+      <div class="sec-label">The Stance</div>
+      <p class="stance">"Culture is not an HR function. It's a founder responsibility. Every hire is a culture decision. You don't get to delegate this."</p>
+    </div>
+
+    <!-- Persona -->
+    <div class="sec">
+      <div class="sec-label">The Persona</div>
+      <p style="font-size:13px; color:var(--text); line-height:1.6;">Builder, not vendor. Raw, first-person, slightly irreverent. You say <em>"I made this mistake"</em> as often as <em>"here's what works."</em> Conviction without arrogance. The person who says the uncomfortable true thing — kindly.</p>
+    </div>
+
+    <!-- Platforms -->
+    <div class="sec">
+      <div class="sec-label">Platforms — In Priority Order</div>
+      <div class="platform-list">
+        <div class="platform-item">
+          <span class="p-rank">#1</span>
+          <span class="p-name">Twitter / X</span>
+          <span class="p-desc">Daily takes, threads, reactive commentary. Fastest to build. Hot takes get shared.</span>
+        </div>
+        <div class="platform-item">
+          <span class="p-rank">#2</span>
+          <span class="p-name">Substack</span>
+          <span class="p-desc">Fortnightly letters. Owned media. Substack readers are your warmest leads.</span>
+        </div>
+        <div class="platform-item">
+          <span class="p-rank">#3</span>
+          <span class="p-name">Reddit</span>
+          <span class="p-desc">r/indianstartups · r/startups · r/humanresources — long, honest answers. Repeat until you're the person worth following.</span>
+        </div>
+        <div class="platform-item">
+          <span class="p-rank">#4</span>
+          <span class="p-name">Communities</span>
+          <span class="p-desc">iSpirt · Headstart · NPC · Antler. Participate — don't broadcast.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Content Types -->
+    <div class="sec">
+      <div class="sec-label">Content Types</div>
+      <div class="chips">
+        <span class="chip">Hot takes</span>
+        <span class="chip">Real mistakes</span>
+        <span class="chip">Distilled frameworks</span>
+        <span class="chip">Uncomfortable truths</span>
+        <span class="chip">Reactive commentary</span>
+      </div>
+    </div>
+
+    <!-- Rules -->
+    <div class="sec">
+      <div class="sec-label">Community Rules</div>
+      <div class="rules">
+        <div class="rule"><b>Never</b> pitch inside a community. Founders have a finely tuned detector.</div>
+        <div class="rule"><b>Answer</b> before you promote. Give publicly, without expectation.</div>
+        <div class="rule"><b>Show</b> what's not working as often as what is.</div>
+        <div class="rule"><b>Move</b> deep conversations to DMs. Public starts, private deepens.</div>
+      </div>
+    </div>
+
+    <!-- Bridge -->
+    <div class="sec" style="margin-bottom:0;">
+      <div class="sec-label">The Bridge to Sassy</div>
+      <div class="bridge-list">
+        <div class="bridge-item">
+          <span class="b-where">Every bio</span>
+          <span class="b-what">"Building Sassy — HRMS for startups that take people seriously. → sassy.work"</span>
+        </div>
+        <div class="bridge-item">
+          <span class="b-where">Substack</span>
+          <span class="b-what">"If you're thinking about this more intentionally, Sassy might be worth a look."</span>
+        </div>
+        <div class="bridge-item">
+          <span class="b-where">After a thread</span>
+          <span class="b-what">"I started thinking about this because I'm building something around it → sassy.work"</span>
+        </div>
+        <div class="bridge-item">
+          <span class="b-where">DM → demo</span>
+          <span class="b-what">Help first, no strings. Then: "We built something for exactly this. Want a look?"</span>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /startup col -->
+</div><!-- /grid -->
+
+<footer>Sassy · GTM Strategy</footer>
+
+<script>
+  let open = false;
+  let busy = false;
+
+  function toggle() {
+    if (busy) return;
+    open ? collapse() : expand();
+  }
+
+  function expand() {
+    busy = true; open = true;
+    const btn = document.getElementById('sassyBtn');
+    const hint = document.getElementById('hint');
+    const strings = document.getElementById('strings');
+    const labels = document.getElementById('colLabels');
+    const grid = document.getElementById('grid');
+
+    btn.classList.add('active');
+    hint.classList.add('gone');
+    strings.style.display = 'block';
+
+    setTimeout(() => {
+      document.getElementById('sl').classList.add('drawn');
+      document.getElementById('sr').classList.add('drawn');
+    }, 40);
+
+    setTimeout(() => { labels.classList.add('show'); }, 560);
+
+    setTimeout(() => {
+      grid.style.display = 'grid';
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => { grid.classList.add('show'); });
+      });
+      busy = false;
+    }, 700);
+  }
+
+  function collapse() {
+    busy = true; open = false;
+    const btn = document.getElementById('sassyBtn');
+    const hint = document.getElementById('hint');
+    const strings = document.getElementById('strings');
+    const labels = document.getElementById('colLabels');
+    const grid = document.getElementById('grid');
+    const sl = document.getElementById('sl');
+    const sr = document.getElementById('sr');
+
+    // 1. Fade grid
+    grid.classList.add('collapsing');
+    grid.classList.remove('show');
+
+    // 2. Fade labels
+    setTimeout(() => {
+      labels.classList.add('collapsing');
+      labels.classList.remove('show');
+    }, 380);
+
+    // 3. Retract strings
+    setTimeout(() => {
+      sl.classList.add('collapsing');
+      sr.classList.add('collapsing');
+      sl.classList.remove('drawn');
+      sr.classList.remove('drawn');
+    }, 720);
+
+    // 4. Reset
+    setTimeout(() => {
+      grid.style.display = 'none';
+      grid.classList.remove('collapsing');
+      strings.style.display = 'none';
+      sl.classList.remove('collapsing');
+      sr.classList.remove('collapsing');
+      labels.classList.remove('collapsing');
+      btn.classList.remove('active');
+      hint.classList.remove('gone');
+      busy = false;
+    }, 1350);
+  }
+</script>
+</body>
+</html>
